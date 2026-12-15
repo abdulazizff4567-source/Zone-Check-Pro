@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PDA Zone Lookup Scanner</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #0f172a;
+      --card-2: #111c33;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0284c7;
+      --accent-2: #0ea5e9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #0f1d38 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .app { max-width: 540px; margin: 0 auto; }
+
+    /* Top Header */
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid; place-items: center; color: #38bdf8; font-weight: 900; font-size: 16px;
+    }
+    .brand-title { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+    .pill-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.18);
+      color: #e0f2fe;
+    }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    /* Scan Panel */
+    .scan-box-card {
+      background: linear-gradient(180deg, #0d233a 0%, var(--card) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .scan-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #bae6fd;
+    }
+    .checkbox-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+    .input-row { display: flex; gap: 8px; }
+    .scan-input {
+      flex: 1;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #070d19;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+    }
+    .scan-input:focus { border-color: #38bdf8; }
+    .check-btn {
+      padding: 0 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-2);
+      color: #061220;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .test-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .test-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .test-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Stage / Result */
+    .stage-card {
+      background: var(--card);
+      border: 1px dashed #334155;
+      border-radius: 16px;
+      padding: 24px 14px;
+      text-align: center;
+      margin-bottom: 12px;
+      min-height: 215px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ready-icon {
+      width: 58px; height: 58px; border-radius: 14px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid #334155;
+      display: grid; place-items: center;
+      color: #64748b; font-size: 20px; font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .ready-title { font-size: 16px; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
+    .ready-sub { font-size: 12px; color: var(--muted); max-width: 320px; line-height: 1.5; }
+
+    .result-banner {
+      width: 100%;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      color: #fff;
+    }
+    .zone-CHILLER { background: linear-gradient(135deg, #0369a1, #0284c7); }
+    .zone-FROZEN { background: linear-gradient(135deg, #5b21b6, #7c3aed); }
+    .zone-AMBIENT { background: linear-gradient(135deg, #047857, #059669); }
+    .zone-UNKNOWN { background: linear-gradient(135deg, #991b1b, #dc2626); }
+
+    .zone-big { font-size: 34px; font-weight: 900; letter-spacing: 1.5px; margin-bottom: 4px; }
+    .code-sub { font-size: 15px; font-weight: 700; opacity: 0.95; }
+
+    .assign-box {
+      margin-top: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .assign-btn {
+      padding: 9px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .b-chiller { background: #0284c7; }
+    .b-frozen { background: #7c3aed; }
+    .b-ambient { background: #059669; }
+
+    /* Recent Scans */
+    .recent-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .recent-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .link-btn { background: none; border: none; color: #38bdf8; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .recent-list { display: flex; flex-direction: column; gap: 6px; }
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; }
+
+    /* Database Tab */
+    .db-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .file-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .btn-secondary {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: var(--card-2);
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #070d19;
+      color: #fff;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 10px;
+      outline: none;
+    }
+    .btn-primary {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: #059669; color: #fff; font-weight: 800; font-size: 14px;
+      margin-top: 10px; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 11px; border: none; border-radius: 10px;
+      background: #dc2626; color: #fff; font-weight: 700; font-size: 13px;
+      margin-top: 8px; cursor: pointer;
+    }
+    .status-note { margin-top: 8px; font-size: 12px; color: #38bdf8; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">[|||]</div>
+        <div>
+          <div class="brand-title">ZONE SCANNER</div>
+          <div class="brand-sub">PDA Receiving Assistant</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn active" id="soundBtn" onclick="toggleSound()">🔊</button>
+        <button class="pill-btn active" id="focusBtn" onclick="toggleAutoFocus()">◎ Auto-Focus</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabScanBtn" onclick="switchTab('scan')">▦ স্ক্যান (SCAN)</button>
+      <button class="tab-btn" id="tabDbBtn" onclick="switchTab('db')">⛁ ডাটাবেস (<span id="dbCount">0</span>)</button>
+    </div>
+
+    <!-- Scan View -->
+    <div id="scanView">
+      <div class="scan-box-card">
+        <div class="scan-header-row">
+          <span>বারকোড / ASIN স্ক্যান করুন</span>
+          <label class="checkbox-label">
+            <input type="checkbox" id="autoClearCheck" checked> Auto-Clear
+          </label>
+        </div>
+        <div class="input-row">
+          <input type="text" class="scan-input" id="barcodeInput" placeholder="Scan barcode here..." autocomplete="off">
+          <button class="check-btn" onclick="handleScan(document.getElementById('barcodeInput').value)">CHECK</button>
+        </div>
+        <div class="test-row">
+          <span class="test-label">টেস্ট করুন:</span>
+          <button class="test-chip" onclick="quickTest('B08CHILL01', 'CHILLER')">B08CHILL01</button>
+          <button class="test-chip" onclick="quickTest('B09FROZ002', 'FROZEN')">B09FROZ002</button>
+          <button class="test-chip" onclick="quickTest('6281001234567', 'AMBIENT')">6281001234567</button>
+        </div>
+      </div>
+
+      <div class="stage-card" id="stageCard">
+        <div class="ready-icon">[|||]</div>
+        <div class="ready-title">স্ক্যান করার জন্য প্রস্তুত</div>
+        <div class="ready-sub">PDA স্ক্যানার দিয়ে বারকোড স্ক্যান করুন। সাথে সাথে Chiller, Frozen বা Ambient দেখাবে।</div>
+      </div>
+
+      <div class="recent-card">
+        <div class="recent-head">
+          <span>সর্বশেষ স্ক্যান (RECENT SCANS)</span>
+          <button class="link-btn" onclick="clearRecent()">Clear</button>
+        </div>
+        <div class="recent-list" id="recentList">
+          <div style="text-align:center; color:#64748b; font-size:12px; padding:8px;">এখনো কোনো স্ক্যান করা হয়নি</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Database View -->
+    <div id="dbView" style="display:none;">
+      <div class="db-card">
+        <div style="font-weight:700; font-size:14px;">বাল্ক ডাটা আপলোড ও ব্যাকআপ (IndexedDB)</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">CSV/TXT ফাইল সিলেক্ট করুন অথবা নিচে প্রতি লাইনে কোড এবং জোন (CHILLER / FROZEN / AMBIENT) পেস্ট করুন:</div>
+
+        <div class="file-row">
+          <input type="file" id="csvFileInput" accept=".csv,.txt" style="display:none;" onchange="importCSVFile(event)">
+          <button class="btn-secondary" onclick="document.getElementById('csvFileInput').click()">📂 CSV / TXT ফাইল লোড</button>
+          <button class="btn-secondary" onclick="exportBackupCSV()">⬇ ব্যাকআপ ডাউনলোড</button>
+        </div>
+
+        <textarea id="bulkText" placeholder="B08CHILL01,CHILLER&#10;B09FROZ002,FROZEN&#10;6281001234567,AMBIENT"></textarea>
+        <button class="btn-primary" onclick="saveBulkText()">সব সেভ করুন (Save All)</button>
+        <button class="btn-danger" onclick="clearAllDB()">সব ডাটা মুছুন (Clear All)</button>
+        <div class="status-note" id="dbStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VALID_ZONES = ['CHILLER', 'FROZEN', 'AMBIENT'];
+    const DB_NAME = 'PdaZoneScannerDB';
+    const STORE_NAME = 'items';
+
+    let idb = null;
+    let totalItems = 0;
+    let recent = JSON.parse(localStorage.getItem('pda_recent_scans_v3') || '[]');
+    let soundEnabled = localStorage.getItem('pda_sound_v3') !== '0';
+    let autoFocusEnabled = localStorage.getItem('pda_autofocus_v3') !== '0';
+    let audioCtx = null;
+
+    const inputEl = document.getElementById('barcodeInput');
+    const stageEl = document.getElementById('stageCard');
+    const statusEl = document.getElementById('dbStatus');
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, ms) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => osc.stop(), ms);
+      } catch (e) {}
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'code' });
+          }
+        };
+        req.onsuccess = (e) => {
+          idb = e.target.result;
+          resolve(idb);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getItem(code) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(code);
+        req.onsuccess = () => resolve(req.result ? req.result.zone : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putItem(code, zone) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put({ code, zone });
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putManyItems(entries) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        let count = 0;
+        entries.forEach(([code, zone]) => {
+          store.put({ code, zone });
+          count++;
+        });
+        tx.oncomplete = () => resolve(count);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function countItems() {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).count();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function clearItemsStore() {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getAllItems() {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function refreshCount() {
+      totalItems = await countItems();
+      document.getElementById('dbCount').innerText = totalItems;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('pda_sound_v3', soundEnabled ? '1' : '0');
+      const btn = document.getElementById('soundBtn');
+      btn.innerText = soundEnabled ? '🔊' : '🔇';
+      btn.classList.toggle('active', soundEnabled);
+    }
+
+    function toggleAutoFocus() {
+      autoFocusEnabled = !autoFocusEnabled;
+      localStorage.setItem('pda_autofocus_v3', autoFocusEnabled ? '1' : '0');
+      const btn = document.getElementById('focusBtn');
+      btn.classList.toggle('active', autoFocusEnabled);
+      if (autoFocusEnabled) inputEl.focus();
+    }
+
+    function addRecent(code, zone, replaceSameCode = false) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (replaceSameCode) {
+        recent = recent.filter(item => item.code !== code);
+      }
+      recent.unshift({ code, zone, time });
+      recent = recent.slice(0, 8);
+      localStorage.setItem('pda_recent_scans_v3', JSON.stringify(recent));
+      renderRecent();
+    }
+
+    function renderRecent() {
+      const list = document.getElementById('recentList');
+      if (!recent.length) {
+        list.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; padding:8px;">এখনো কোনো স্ক্যান করা হয়নি</div>';
+        return;
+      }
+      list.innerHTML = recent.map(r => `
+        <div class="recent-item">
+          <span><b>${r.code}</b> <small style="color:#94a3b8;">${r.time}</small></span>
+          <span class="badge zone-${r.zone}">${r.zone}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearRecent() {
+      recent = [];
+      localStorage.removeItem('pda_recent_scans_v3');
+      renderRecent();
+    }
+
+    function renderZonePickerHtml(code, headingText) {
+      return `
+        <div class="assign-box">
+          <div style="font-size:12px;">${headingText}</div>
+          <div class="assign-grid">
+            <button class="assign-btn b-chiller" onclick="assignZone('${code}', 'CHILLER')">CHILLER</button>
+            <button class="assign-btn b-frozen" onclick="assignZone('${code}', 'FROZEN')">FROZEN</button>
+            <button class="assign-btn b-ambient" onclick="assignZone('${code}', 'AMBIENT')">AMBIENT</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleScan(rawCode, options = {}) {
+      const code = (rawCode || '').trim().toUpperCase();
+      if (!code || !idb) return;
+
+      const foundZone = await getItem(code);
+      stageEl.style.borderStyle = 'solid';
+
+      if (foundZone) {
+        stageEl.innerHTML = `
+          <div class="result-banner zone-${foundZone}">
+            <div class="zone-big">${foundZone}</div>
+            <div class="code-sub">${code}</div>
+            ${renderZonePickerHtml(code, 'জোন পরিবর্তন করতে চাইলে সিলেক্ট করুন:')}
+          </div>
+        `;
+        if (!options.silent) playTone(920, 120);
+        addRecent(code, foundZone, Boolean(options.updateRecent));
+      } else {
+        stageEl.innerHTML = `
+          <div class="result-banner zone-UNKNOWN">
+            <div class="zone-big">NOT FOUND</div>
+            <div class="code-sub">${code}</div>
+            ${renderZonePickerHtml(code, 'নতুন আইটেম! জোন নির্ধারণ করুন:')}
+          </div>
+        `;
+        if (!options.silent) playTone(280, 280);
+        addRecent(code, 'UNKNOWN', false);
+      }
+
+      if (document.getElementById('autoClearCheck').checked) {
+        inputEl.value = '';
+      }
+      if (autoFocusEnabled && !options.keepBlur) {
+        setTimeout(() => inputEl.focus(), 40);
+      }
+    }
+
+    async function assignZone(code, zone) {
+      await putItem(code, zone);
+      await refreshCount();
+      playTone(1040, 100);
+      await handleScan(code, { silent: true, updateRecent: true });
+    }
+
+    async function quickTest(code, defaultZone) {
+      const existing = await getItem(code);
+      if (!existing) {
+        await putItem(code, defaultZone);
+        await refreshCount();
+      }
+      await handleScan(code);
+    }
+
+    function parseLinesToEntries(rawText) {
+      const entries = [];
+      rawText.split(/\r?\n/).forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const parts = clean.split(/[\t,;]+|\s{2,}/).map(s => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          const code = parts[0].toUpperCase();
+          const zone = parts[1].toUpperCase();
+          if (VALID_ZONES.includes(zone)) {
+            entries.push([code, zone]);
+          }
+        }
+      });
+      return entries;
+    }
+
+    async function saveBulkText() {
+      const text = document.getElementById('bulkText').value;
+      const entries = parseLinesToEntries(text);
+      if (!entries.length) {
+        statusEl.innerText = 'সঠিক Code এবং Zone (CHILLER / FROZEN / AMBIENT) পাওয়া যায়নি।';
+        return;
+      }
+      statusEl.innerText = 'ডাটা সেভ হচ্ছে...';
+      const saved = await putManyItems(entries);
+      await refreshCount();
+      document.getElementById('bulkText').value = '';
+      statusEl.innerText = saved + ' টি আইটেম সফলভাবে সেভ হয়েছে।';
+      switchTab('scan');
+    }
+
+    async function importCSVFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      statusEl.innerText = 'ফাইল পড়া হচ্ছে...';
+      const text = await file.text();
+      const entries = parseLinesToEntries(text);
+      if (!entries.length) {
+        statusEl.innerText = 'ফাইলে বৈধ কোড ও জোন পাওয়া যায়নি।';
+        event.target.value = '';
+        return;
+      }
+      const saved = await putManyItems(entries);
+      await refreshCount();
+      statusEl.innerText = saved + ' টি আইটেম ফাইল থেকে লোড হয়েছে।';
+      event.target.value = '';
+    }
+
+    async function exportBackupCSV() {
+      const rows = await getAllItems();
+      if (!rows.length) {
+        statusEl.innerText = 'ব্যাকআপ করার মতো কোনো ডাটা নেই।';
+        return;
+      }
+      const csvContent = 'CODE,ZONE\n' + rows.map(r => `${r.code},${r.zone}`).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pda_zone_backup.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      statusEl.innerText = rows.length + ' টি আইটেমের ব্যাকআপ ডাউনলোড হয়েছে।';
+    }
+
+    async function clearAllDB() {
+      if (!confirm('সব ডাটাবেস আইটেম মুছে ফেলতে চান?')) return;
+      await clearItemsStore();
+      await refreshCount();
+      statusEl.innerText = 'সব ডাটা মুছে ফেলা হয়েছে।';
+    }
+
+    function switchTab(tab) {
+      const isScan = tab === 'scan';
+      document.getElementById('scanView').style.display = isScan ? 'block' : 'none';
+      document.getElementById('dbView').style.display = isScan ? 'none' : 'block';
+      document.getElementById('tabScanBtn').classList.toggle('active', isScan);
+      document.getElementById('tabDbBtn').classList.toggle('active', !isScan);
+      if (isScan && autoFocusEnabled) setTimeout(() => inputEl.focus(), 80);
+    }
+
+    inputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleScan(inputEl.value);
+      }
+    });
+
+    document.addEventListener('click', function(e) {
+      const isScanActive = document.getElementById('scanView').style.display !== 'none';
+      const ignoredTag = ['BUTTON', 'INPUT', 'TEXTAREA', 'LABEL'].includes(e.target.tagName);
+      if (autoFocusEnabled && isScanActive && !ignoredTag) {
+        inputEl.focus();
+      }
+    });
+
+    (async function init() {
+      document.getElementById('soundBtn').innerText = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundBtn').classList.toggle('active', soundEnabled);
+      document.getElementById('focusBtn').classList.toggle('active', autoFocusEnabled);
+      renderRecent();
+      await openDB();
+      const currentCount = await countItems();
+      if (currentCount === 0) {
+        await putManyItems([
+          ['B08CHILL01', 'CHILLER'],
+          ['B09FROZ002', 'FROZEN'],
+          ['6281001234567', 'AMBIENT']
+        ]);
+      }
+      await refreshCount();
+      if (autoFocusEnabled) inputEl.focus();
+    })();
+  </script>
+</body>
+</html>
